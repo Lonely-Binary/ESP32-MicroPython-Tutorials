@@ -33,12 +33,36 @@ esptool --chip esp32s3 --port <YOUR_PORT> write-flash 0x0 ESP32_GENERIC_S3-<vers
 
 **Erasing first matters.** If the board previously ran Arduino firmware, leftover data in flash can confuse MicroPython's filesystem.
 
-## Native USB, and what that changes
+## Which USB port am I on?
 
-The USB port belongs to the chip rather than to a separate serial chip. Two practical consequences:
+The port name tells you, and it changes how the board behaves:
 
-- **The port disappears and reappears when the board resets.** That's normal — Thonny sometimes needs you to reconnect after a soft reset.
-- **A crash can take the port with it.** If the board stops responding, unplug it, hold **BOOT**, plug back in, release, and reflash.
+| Port name | Connection |
+|---|---|
+| `usbmodem…` | the chip's **native USB** |
+| `wchusbserial…` · `usbserial…` · `SLAB_USBtoUART` | a **USB-serial bridge** (CH340/CH343/CP210x) |
+
+On **native USB**:
+
+- **The port disappears and reappears when the board resets.** That's normal — Thonny sometimes needs reconnecting after a soft reset.
+- **A crash can take the port with it.** Unplug, hold **BOOT**, plug back in, release, reflash.
+
+On a **bridge**, the port stays put across resets, which makes it a little friendlier to work against.
+
+Unlike the Arduino track, MicroPython needs no build-time setting for this — the REPL follows whichever port you connect to.
+
+## Use mpremote, not copy-paste
+
+Thonny is the friendliest way in, but for anything longer than a few lines use **`mpremote`**:
+
+```bash
+pip install mpremote
+mpremote connect /dev/cu.wchusbserial10 run main.py     # run without saving
+mpremote connect /dev/cu.wchusbserial10 cp main.py :    # copy onto the board
+mpremote connect /dev/cu.wchusbserial10 fs ls           # list files on the board
+```
+
+Pasting a long script straight into the REPL can drop characters — serial has no flow control — and the result is a confusing `IndentationError` or `SyntaxError` in code that is perfectly valid. If a script fails to paste but looks right, try `mpremote run` before you go hunting for a bug. *(That exact false alarm happened while testing these lessons.)*
 
 ## No buttons
 
